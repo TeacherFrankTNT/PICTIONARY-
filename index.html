@@ -1,0 +1,266 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.board { padding: 1rem; max-width: 700px; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+.title { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.scores { display: flex; gap: 10px; }
+.score-card { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 8px 14px; text-align: center; min-width: 100px; }
+.score-label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+.score-value { font-size: 26px; font-weight: 500; color: var(--color-text-primary); line-height: 1.2; }
+.team1-label { color: #185FA5; }
+.team2-label { color: #993C1D; }
+.timer-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 1rem; }
+.timer-display { font-size: 36px; font-weight: 500; font-family: var(--font-mono); color: var(--color-text-primary); min-width: 90px; text-align: center; }
+.timer-display.urgent { color: #E24B4A; }
+.btn { padding: 7px 18px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn-primary { background: #185FA5; color: #E6F1FB; border-color: #185FA5; }
+.btn-primary:hover { background: #0C447C; }
+.btn-danger { background: #E24B4A; color: #FCEBEB; border-color: #E24B4A; }
+.btn-danger:hover { background: #A32D2D; }
+.btn-sm { padding: 5px 12px; font-size: 13px; }
+.set-info { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
+.set-badge { font-size: 13px; color: var(--color-text-secondary); }
+.set-badge span { font-weight: 500; color: var(--color-text-primary); }
+.progress-bar { width: 100%; height: 4px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 12px; }
+.progress-fill { height: 4px; background: #185FA5; border-radius: 2px; transition: width .4s; }
+.words-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+.word-btn { padding: 12px 8px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 15px; font-weight: 400; cursor: pointer; text-align: center; transition: all .15s; }
+.word-btn:hover { background: var(--color-background-secondary); border-color: var(--color-border-secondary); }
+.word-btn.correct { background: #EAF3DE; border-color: #639922; color: #3B6D11; font-weight: 500; text-decoration: line-through; }
+.actions-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 1rem; }
+.pts-section { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pts-label { font-size: 13px; color: var(--color-text-secondary); }
+.correct-count { font-size: 22px; font-weight: 500; color: #3B6D11; }
+.divider { width: 100%; height: 0.5px; background: var(--color-border-tertiary); margin: 8px 0; }
+.notify { text-align: center; padding: 10px; font-size: 14px; color: var(--color-text-secondary); font-style: italic; }
+</style>
+<h2 class="sr-only">Tablero de Pictionary — timer, puntuación y set de palabras actual</h2>
+<div class="board">
+  <div class="header">
+    <div class="title"><i class="ti ti-pencil" aria-hidden="true"></i> Pictionary</div>
+    <div class="scores">
+      <div class="score-card">
+        <div class="score-label team1-label">Equipo 1</div>
+        <div class="score-value" id="score1">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label team2-label">Equipo 2</div>
+        <div class="score-value" id="score2">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="timer-row">
+    <div class="timer-display" id="timer">2:00</div>
+    <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()"><i class="ti ti-player-play" aria-hidden="true"></i> Iniciar</button>
+    <button class="btn" onclick="resetTimer()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="set-info" style="margin-top:12px;">
+    <div class="set-badge">Set <span id="setNum">–</span> de 60 &nbsp;|&nbsp; Sets restantes: <span id="setsLeft">60</span></div>
+    <div class="pts-section">
+      <span class="pts-label">Correctas: <span class="correct-count" id="correctCount">0</span></span>
+    </div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <div class="words-grid" id="wordsGrid"></div>
+
+  <div class="actions-row">
+    <button class="btn btn-sm" onclick="addPoints(1)"><i class="ti ti-plus" aria-hidden="true"></i> Punt. a Equipo 1</button>
+    <button class="btn btn-sm" onclick="addPoints(2)"><i class="ti ti-plus" aria-hidden="true"></i> Punt. a Equipo 2</button>
+    <button class="btn btn-sm btn-primary" onclick="nextSet()"><i class="ti ti-arrow-right" aria-hidden="true"></i> Siguiente set</button>
+  </div>
+
+  <div class="notify" id="notify"></div>
+</div>
+
+<script>
+const ALL_SETS = [
+  {id:1,words:["Apple","Dog","Blue","Chair","Teacher","Run"]},
+  {id:2,words:["Car","Banana","Eye","House","Happy","Train"]},
+  {id:3,words:["Cat","Milk","Book","Green","Doctor","Jump"]},
+  {id:4,words:["Sun","Pencil","Fish","School","Cold","Boat"]},
+  {id:5,words:["Flower","Bus","Hand","Cheese","Tall","Read"]},
+  {id:6,words:["Lion","Table","Water","Red","Hospital","Swim"]},
+  {id:7,words:["Bird","Phone","Bread","Moon","Small","Drive"]},
+  {id:8,words:["Tree","Rabbit","Juice","Window","Nurse","Write"]},
+  {id:9,words:["Carrot","Bike","Foot","Yellow","Library","Sing"]},
+  {id:10,words:["Cow","Rice","Bag","Cloud","Fast","Walk"]},
+  {id:11,words:["Egg","Plane","Nose","Purple","Chef","Dance"]},
+  {id:12,words:["Horse","Soup","Door","Rain","Short","Listen"]},
+  {id:13,words:["Monkey","Cake","Desk","Black","Farmer","Climb"]},
+  {id:14,words:["Giraffe","Coffee","Hat","Star","Quiet","Play"]},
+  {id:15,words:["Pig","Ice Cream","Keyboard","Orange","Singer","Speak"]},
+  {id:16,words:["Sheep","Cookie","Lamp","White","Actor","Learn"]},
+  {id:17,words:["Duck","Chocolate","Clock","Pink","Firefighter","Teach"]},
+  {id:18,words:["Goat","Candy","Plate","Brown","Policeman","Cook"]},
+  {id:19,words:["Tiger","Popcorn","Cup","Gray","Student","Open"]},
+  {id:20,words:["Elephant","Watermelon","Fork","Silver","Classroom","Close"]},
+  {id:21,words:["Strawberry","Bus","Mouth","Sunny","Museum","Buy"]},
+  {id:22,words:["Orange","Train","Ear","Windy","Cinema","Sell"]},
+  {id:23,words:["Lemon","Taxi","Arm","Snowy","Zoo","Give"]},
+  {id:24,words:["Grape","Boat","Leg","Stormy","Aquarium","Take"]},
+  {id:25,words:["Pineapple","Plane","Head","Cloudy","Restaurant","Pay"]},
+  {id:26,words:["Bread","Dog","Computer","River","Strong","Save"]},
+  {id:27,words:["Cheese","Cat","Tablet","Lake","Weak","Help"]},
+  {id:28,words:["Chicken","Fish","Mouse","Beach","Funny","Watch"]},
+  {id:29,words:["Rice","Bird","Screen","Mountain","Serious","Clean"]},
+  {id:30,words:["Milk","Rabbit","Camera","Forest","Friendly","Wash"]},
+  {id:31,words:["Juice","Horse","TV","Desert","Kind","Sleep"]},
+  {id:32,words:["Tea","Cow","Radio","Bridge","Smart","Wake up"]},
+  {id:33,words:["Coffee","Monkey","Headphones","Road","Lazy","Eat"]},
+  {id:34,words:["Soup","Pig","Printer","Street","Busy","Drink"]},
+  {id:35,words:["Cake","Sheep","Notebook","Village","Rich","Smile"]},
+  {id:36,words:["Cookie","Duck","Ruler","Town","Poor","Cry"]},
+  {id:37,words:["Chocolate","Tiger","Eraser","City","Young","Laugh"]},
+  {id:38,words:["Candy","Elephant","Glue","Park","Old","Think"]},
+  {id:39,words:["Apple","Giraffe","Scissors","Garden","Beautiful","Study"]},
+  {id:40,words:["Banana","Lion","Marker","School","Ugly","Draw"]},
+  {id:41,words:["Teacher","Watermelon","Train","Eye","Blue","Run"]},
+  {id:42,words:["Doctor","Orange","Plane","Hand","Green","Jump"]},
+  {id:43,words:["Nurse","Lemon","Boat","Foot","Yellow","Walk"]},
+  {id:44,words:["Chef","Grape","Taxi","Ear","Purple","Dance"]},
+  {id:45,words:["Farmer","Pineapple","Bus","Arm","Black","Sing"]},
+  {id:46,words:["Singer","Bread","Bike","Leg","White","Listen"]},
+  {id:47,words:["Actor","Cheese","Car","Head","Brown","Speak"]},
+  {id:48,words:["Student","Chicken","Train","Nose","Pink","Write"]},
+  {id:49,words:["Firefighter","Rice","Plane","Mouth","Gray","Read"]},
+  {id:50,words:["Policeman","Milk","Boat","Eye","Orange","Learn"]},
+  {id:51,words:["Library","Coffee","Dog","Chair","Fast","Open"]},
+  {id:52,words:["Museum","Tea","Cat","Table","Slow","Close"]},
+  {id:53,words:["Cinema","Juice","Bird","Lamp","Happy","Start"]},
+  {id:54,words:["Zoo","Soup","Fish","Clock","Sad","Finish"]},
+  {id:55,words:["Aquarium","Cake","Rabbit","Door","Big","Wait"]},
+  {id:56,words:["Restaurant","Cookie","Horse","Window","Small","Stop"]},
+  {id:57,words:["Hospital","Chocolate","Cow","Roof","Long","Play"]},
+  {id:58,words:["School","Candy","Monkey","Floor","Short","Study"]},
+  {id:59,words:["Classroom","Popcorn","Pig","Wall","Hot","Teach"]},
+  {id:60,words:["Garden","Ice Cream","Tiger","Desk","Cold","Learn"]},
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let queue = shuffle([...Array(60).keys()]);
+let usedCount = 0;
+let currentSet = null;
+let correctWords = new Set();
+let scores = [0, 0];
+let timerInterval = null;
+let secondsLeft = 120;
+let running = false;
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer');
+  el.textContent = formatTime(secondsLeft);
+  el.classList.toggle('urgent', secondsLeft <= 10);
+}
+
+function toggleTimer() {
+  if (running) {
+    clearInterval(timerInterval);
+    running = false;
+    document.getElementById('startBtn').innerHTML = '<i class="ti ti-player-play" aria-hidden="true"></i> Reanudar';
+  } else {
+    running = true;
+    document.getElementById('startBtn').innerHTML = '<i class="ti ti-player-pause" aria-hidden="true"></i> Pausar';
+    timerInterval = setInterval(() => {
+      if (secondsLeft > 0) {
+        secondsLeft--;
+        updateTimerDisplay();
+      } else {
+        clearInterval(timerInterval);
+        running = false;
+        document.getElementById('startBtn').innerHTML = '<i class="ti ti-player-play" aria-hidden="true"></i> Iniciar';
+        document.getElementById('notify').textContent = '¡Tiempo! Cuenta las palabras correctas y asigna puntos.';
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  running = false;
+  secondsLeft = 120;
+  updateTimerDisplay();
+  document.getElementById('startBtn').innerHTML = '<i class="ti ti-player-play" aria-hidden="true"></i> Iniciar';
+}
+
+function loadSet() {
+  if (queue.length === 0) {
+    queue = shuffle([...Array(60).keys()]);
+    usedCount = 0;
+    document.getElementById('notify').textContent = '¡Se completaron todos los sets! Reiniciando la baraja.';
+  }
+  const idx = queue.shift();
+  currentSet = ALL_SETS[idx];
+  usedCount++;
+  correctWords = new Set();
+  renderWords();
+  document.getElementById('setNum').textContent = currentSet.id;
+  document.getElementById('setsLeft').textContent = queue.length;
+  document.getElementById('progressFill').style.width = ((60 - queue.length) / 60 * 100).toFixed(1) + '%';
+  document.getElementById('correctCount').textContent = 0;
+  resetTimer();
+  document.getElementById('notify').textContent = '';
+}
+
+function renderWords() {
+  const grid = document.getElementById('wordsGrid');
+  grid.innerHTML = '';
+  currentSet.words.forEach((w, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'word-btn' + (correctWords.has(i) ? ' correct' : '');
+    btn.textContent = w;
+    btn.onclick = () => toggleWord(i, btn);
+    grid.appendChild(btn);
+  });
+}
+
+function toggleWord(i, btn) {
+  if (correctWords.has(i)) {
+    correctWords.delete(i);
+    btn.classList.remove('correct');
+  } else {
+    correctWords.add(i);
+    btn.classList.add('correct');
+  }
+  document.getElementById('correctCount').textContent = correctWords.size;
+}
+
+function addPoints(team) {
+  const pts = correctWords.size;
+  if (pts === 0) {
+    document.getElementById('notify').textContent = 'Marca las palabras correctas primero.';
+    return;
+  }
+  scores[team - 1] += pts;
+  document.getElementById('score' + team).textContent = scores[team - 1];
+  document.getElementById('notify').textContent = `+${pts} puntos para Equipo ${team}. Total: ${scores[team-1]}`;
+}
+
+function nextSet() {
+  loadSet();
+}
+
+loadSet();
+</script>
